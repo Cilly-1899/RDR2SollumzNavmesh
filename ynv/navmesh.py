@@ -484,9 +484,24 @@ def collision_to_navmesh(objs, cell_min_x, cell_max_x, cell_min_y, cell_max_y):
 
     final_polys = terrain_polys + building_polys
 
+    # --- Compute AreaID from cell bounds ---
+    cell_x = int((cell_min_x - NAVMESH_GRID_BOUNDS_MIN.x) // NAVMESH_GRID_CELL_SIZE)
+    cell_y = int((cell_min_y - NAVMESH_GRID_BOUNDS_MIN.y) // NAVMESH_GRID_CELL_SIZE)
+    area_id = navmesh_grid_get_cell_index(cell_x, cell_y)
+
+    # --- Create Navmesh XML object ---
     navmesh_xml = Navmesh()
     navmesh_xml.polygons = final_polys
-    navmesh_xml.adj_area_ids = " ".join(map(str, [0] * len(terrain_polys)))
+    navmesh_xml.area_id = area_id
     navmesh_xml.build_id = 0
+
+    # --- Adjacent AreaIDs (self, sentinel, neighbors) ---
+    area_ids = [area_id, 65535]
+    for nx, ny in navmesh_grid_get_cell_neighbors(cell_x, cell_y):
+        neighbor_area_id = navmesh_grid_get_cell_index(nx, ny)
+        if neighbor_area_id not in area_ids:
+            area_ids.append(neighbor_area_id)
+
+    navmesh_xml.adj_area_ids = " ".join(map(str, area_ids))
 
     return navmesh_xml
